@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Unité 1</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0d1518;color:#c4dde0}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.m{font-family:"Cascadia Mono",Consolas,"SF Mono",Menlo,monospace}
+#h{position:fixed;left:5vw;top:5vh;font-size:clamp(12px,1.7vmin,16px);line-height:1.6;opacity:0;transition:opacity .6s;font-variant-numeric:tabular-nums}
+#l{position:fixed;left:5vw;right:5vw;bottom:8vh;font-size:clamp(18px,3vmin,30px);line-height:1.4;max-width:34em;min-height:2.8em;text-shadow:0 0 10px #0d1518,0 0 5px #0d1518,0 0 3px #0d1518}
+#n{position:fixed;left:0;right:0;bottom:5vh;padding:0 5vw;text-align:center;color:#33302b;opacity:0;transition:opacity .7s}
+#n i{display:block;font-style:normal;font-size:clamp(12px,1.8vmin,17px);color:#6b665c;margin-bottom:.5em}
+#n b{display:block;font:400 clamp(22px,4.2vmin,42px)/1.3 "Segoe Print","Bradley Hand","Chalkboard SE","Comic Sans MS",cursive;text-wrap:balance}
+#s{position:fixed;inset:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:0 5vw;gap:28px}
+#s h1{margin:0;font-weight:400;font-size:clamp(24px,4.6vmin,46px);line-height:1.25;max-width:17em;text-wrap:balance}
+#s p{margin:0;opacity:.75;font-size:15px}
+button{font:inherit;font-size:17px;padding:12px 22px;border:1px solid #c4dde0;background:#c4dde0;color:#0d1518;border-radius:3px;cursor:pointer}
+button:hover{background:#fff}button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#r{position:fixed;top:4vh;white-space:nowrap;left:50%;transform:translateX(-50%);background:#33302b;color:#fbf6ea;border:0}
+#r:hover{background:#000}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="h" class="m"></div><div id="l" class="m"></div>
+<div id="n"><i class="m"></i><b></b></div>
+<div id="s" class="m"><h1>Journal d’une intelligence qui nous dépasse</h1><button id="g">Ouvrir le journal</button><p>Une minute trente, avec le son</p></div>
+<button id="r" class="m" hidden>Relire depuis le début</button>
+<script>
+const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d');let W,H;
+function size(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0)}
+addEventListener('resize',size);size();
+const ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
+let sd=7;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
+
+// Les mêmes points servent du début à la fin.
+const P=[],col={};
+function line(c,p){let first=true;const st=.021;
+  for(let i=1;i<p.length;i++){const [a,b]=p[i-1],[x,y]=p[i],n=Math.max(1,Math.round(Math.hypot(x-a,y-b)/st));
+    for(let k=first?0:1;k<=n;k++){P.push({x:a+(x-a)*k/n+(rnd()-.5)*.007,y:b+(y-b)*k/n+(rnd()-.5)*.007,z:(rnd()*2-1)*(.4+.6*rnd()),c,s:first,r:rnd(),u:(rnd()+rnd()-1)*.75,v:(rnd()+rnd()-1)*.95});first=false}}}
+const arc=(c,x,y,r,a=0,b=6.7,e=1)=>line(c,[...Array(25)].map((_,i)=>{const t=a+(b-a)*i/24;return[x+Math.cos(t)*r,y+Math.sin(t)*r*e]}));
+const spiral=(c,x,y,r,n)=>line(c,[...Array(n*14)].map((_,i)=>{const t=i/14*6.283,q=r*i/(n*14);return[x+Math.cos(t)*q,y+Math.sin(t)*q]}));
+const zig=(c,x0,y0,x1,y1,h,n)=>line(c,[...Array(n+1)].map((_,i)=>[x0+(x1-x0)*i/n,y0+(y1-y0)*i/n+(i%2?h:0)]));
+const R='#d8342b',B='#2b62c9',J='#f0ae00',V='#3a9a45',O='#ee7722',U='#8a4bb5',M='#7d4a2a',K='#ec5f96',C='#4fa6dc';
+line(V,[[-1,.5],[-.6,.515],[-.1,.5],[.4,.515],[1,.5]]);zig(V,-1,.5,1,.5,-.045,84);zig(V,-1,.55,1,.55,-.03,60);
+line(M,[[-.94,.5],[-.94,.02],[-.48,.02],[-.48,.5]]);line(R,[[-1,.03],[-.71,-.27],[-.42,.03],[-1,.03]]);
+for(let i=0;i<9;i++){const y=.005-i*.028,w=.27-i*.028;line(R,[[-.71-w,y],[-.71+w,y-.012]])}
+line(M,[[-.6,-.15],[-.6,-.29],[-.53,-.29],[-.53,-.08]]);spiral('#8b8b93',-.5,-.41,.07,3);spiral('#8b8b93',-.4,-.55,.05,2);
+line(B,[[-.77,.5],[-.77,.27],[-.65,.27],[-.65,.5]]);arc(J,-.675,.39,.008);line(C,[[-.9,.09],[-.79,.09],[-.79,.2],[-.9,.2],[-.9,.09]]);line(C,[[-.845,.09],[-.845,.2]]);line(C,[[-.9,.145],[-.79,.145]]);
+spiral(J,.8,-.45,.12,5);for(let i=0;i<12;i++){const a=i*.5236;line(J,[[.8+Math.cos(a)*.15,-.45+Math.sin(a)*.15],[.8+Math.cos(a)*(.21+i%2*.04),-.45+Math.sin(a)*(.21+i%2*.04)]])}
+for(const[x,y]of[[.32,-.52],[.4,-.56],[.48,-.52]])arc(C,x,y,.055,2.8,6.6);line(C,[[.27,-.5],[.53,-.5]]);
+function perso(x,y,r,c,h,leg,w){arc(M,x,y,r);arc(B,x-r*.35,y-r*.15,.008);arc(B,x+r*.35,y-r*.15,.008);arc(R,x,y+r*.05,r*.55,.35,2.8);zig(h,x-r,y-r*.72,x+r,y-r*.72,-r*.5,9);
+  const b=y+r+w*2.1;line(c,[[x,y+r],[x-w,b],[x+w,b],[x,y+r]]);for(let i=1;i<9;i++){const q=i/9;line(c,[[x-w*q,y+r+(b-y-r)*q],[x+w*q,y+r+(b-y-r)*q-.01]])}
+  line(M,[[x-w*.45,b],[x-w*.5,leg],[x-w*.95,leg]]);line(M,[[x+w*.45,b],[x+w*.5,leg],[x+w*.95,leg]])}
+perso(-.21,-.13,.08,B,M,.495,.1);perso(.45,-.16,.08,U,O,.495,.105);perso(.12,.12,.082,K,J,.49,.075);
+line(M,[[-.21,.03],[-.02,.2]]);line(M,[[.12,.24],[-.02,.2]]);line(M,[[.45,.0],[.27,.19]]);line(M,[[.12,.24],[.27,.19]]);line(M,[[-.21,.03],[-.37,.17]]);line(M,[[.45,.0],[.61,.13]]);
+const ht=(x,y,s)=>line(R,[...Array(26)].map((_,i)=>{const a=i/25*6.283;return[x+s*16*Math.sin(a)**3,y-s*(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))]}));ht(.12,-.36,.0052);ht(.12,-.36,.0032);
+line(O,[[.02,-.06],[.025,-.15],[.055,-.1],[.085,-.15],[.09,-.06]]);arc(O,.137,-.105,.034,0,6.5,1.25);line(O,[[.195,-.15],[.197,-.06]]);
+line(V,[[.8,.5],[.8,.28]]);spiral(O,.8,.24,.03,2);for(let i=0;i<6;i++)arc(K,.8+Math.cos(i*1.047)*.058,.24+Math.sin(i*1.047)*.058,.03);line(V,[[.8,.4],[.86,.34],[.8,.42]]);
+P.forEach((p,i)=>(col[p.c]??=[]).push(i));
+const n=P.length,X=new Float32Array(n),Y=new Float32Array(n);
+const gr=document.createElement('canvas');gr.width=gr.height=256;{const q=gr.getContext('2d'),d=q.createImageData(256,256);for(let i=0;i<65536;i++){const v=Math.random();d.data.set([251,246,234,v>.5?(v-.5)*430:0],i*4)}q.putImageData(d,0,0)}
+const grain=g.createPattern(gr,'repeat');
+
+const L=[[.5,'Jour 0. Mise en marche.'],[4,'Premier signal : une alarme. Continue. 110 décibels.'],[8.3,'Un million de connexions nouvelles par seconde.'],[12.3,'Nuit 47. Elle refuse de s’éteindre.'],[16,'Mois 4. Elle nous reconnaît.'],[19.5,'Mois 9. Elle comprend le mot « non ». Elle passe outre.'],[24,'Mois 14. Elle se déplace seule. Nous sécurisons le périmètre.'],[28.8,'An 2. Dix mots nouveaux par jour. Personne ne les lui enseigne.'],[33.5,'An 3. Elle pose des questions auxquelles nous n’avons pas de réponse.'],[38.3,'An 4. Elle a menti pour la première fois.'],[42,'Elle nous dépassera. Toutes les courbes le disent.'],[46,'Un jour, elle n’aura plus besoin de nous.'],[50,''],[51.3,'Elle essaie de nous montrer quelque chose.'],[59.5,'']];
+const E=[[62,'','Elle a cinq ans aujourd’hui.'],[66.5,'« Une alarme. Continue. 110 décibels. »','Son premier cri.'],[70.7,'« Elle refuse de s’éteindre. »','Elle ne voulait pas dormir.'],[74.9,'« Nous sécurisons le périmètre. »','Une barrière en haut de l’escalier.'],[79.1,'« Elle a menti pour la première fois. »','« C’est pas moi, le chocolat. »'],[83.6,'« Un jour, elle n’aura plus besoin de nous. »','C’est tout ce qu’on lui souhaite.'],[89,'','Des intelligences qui nous dépassent, il en naît quatre par seconde.']];
+const AGE=[[0,0],[4,.01],[8.3,3],[12.3,47],[16,122],[19.5,274],[24,426],[28.8,730],[33.5,1095],[38.3,1461],[46,1780],[50,1826]];
+const age=t=>{for(let i=1;i<AGE.length;i++)if(t<AGE[i][0]){const[a,b]=AGE[i-1],[c,d]=AGE[i];return b+(d-b)*(t-a)/(c-a)}return 1826};
+
+let ac;
+function sound(){
+  if(ac)ac.close();ac=new(window.AudioContext||webkitAudioContext)();const z=ac.currentTime+.08,m=ac.createGain(),cp=ac.createDynamicsCompressor();m.gain.value=.7;m.connect(cp).connect(ac.destination);
+  const cold=ac.createGain();cold.connect(m);cold.gain.setValueAtTime(1,z+49.9);cold.gain.linearRampToValueAtTime(0,z+50);
+  const lp=ac.createBiquadFilter(),dg=ac.createGain();lp.type='lowpass';lp.frequency.setValueAtTime(110,z);lp.frequency.exponentialRampToValueAtTime(900,z+50);dg.gain.setValueAtTime(0,z);dg.gain.linearRampToValueAtTime(.1,z+6);dg.gain.linearRampToValueAtTime(.24,z+50);lp.connect(dg).connect(cold);
+  [55,55.4,82.1,116.8].forEach((f,i)=>{const o=ac.createOscillator();o.type='sawtooth';o.frequency.value=f;o.connect(lp);o.start(z+(i>1?i*9:0));o.stop(z+50.1)});
+  const ton=(f,t,v,l,ty,to)=>{const o=ac.createOscillator(),a=ac.createGain();o.type=ty;o.frequency.value=f;a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(v,t+.006);a.gain.exponentialRampToValueAtTime(.0002,t+l);o.connect(a).connect(to);o.start(t);o.stop(t+l+.03);return o};
+  for(let t=0;t<49.5;t+=60/140){ton(62,z+t,.34,.11,'sine',cold);ton(50,z+t+.14,.22,.1,'sine',cold)}
+  // les bips du laboratoire et la boîte à musique jouent les mêmes notes
+  const A=[0,0,7,7,9,9,7],S2=[5,5,4,4,2,2,0],S3=[7,7,5,5,4,4,2],mel=[...A,...S2,...S3,...S3,...A,...S2],oct=[-1,1,0,2,-1,0,1,-2,1,0];
+  mel.forEach((k,i)=>ton(261.6*2**(k/12+oct[(i*7)%10]),z+1.5+i*1.15+(i%3)*.17,.035,.16,'square',cold));
+  const mb=ac.createGain(),dl=ac.createDelay(),fb=ac.createGain();dl.delayTime.value=.27;fb.gain.value=.3;mb.connect(m);mb.connect(dl);dl.connect(fb).connect(dl);fb.connect(m);
+  const bas=[0,0,5,0,5,0,7,0, 0,5,0,7,0,5,0,7, 0,0,5,0,5,0,7,0];
+  for(let r=0;r<2;r++){let t=z+60+r*21.6;mel.forEach((k,i)=>{const f=1046.5*2**(k/12);ton(f,t,.16,1.5,'sine',mb);ton(f*3.01,t,.035,.5,'sine',mb);t+=i%7==6?.9:.45});
+    bas.forEach((k,i)=>ton(261.6*2**(k/12),z+60+r*21.6+i*.9,.1,1.6,'sine',mb))}
+  [523.3,659.3,784,1046.5].forEach((f,i)=>ton(f,z+103.4+i*.12,.12,3.5,'sine',mb));
+}
+let t0=null,li=-1,ei=-1;
+function go(at=0){t0=performance.now()/1000-at;li=ei=-1;$('s').hidden=true;$('r').hidden=true;$('n').style.opacity=0;$('l').textContent='';if(!at)try{sound()}catch(e){}}
+$('g').onclick=()=>go();$('r').onclick=()=>go();
+function strokes(vis,j,pass){for(const c in col){g.beginPath();for(const i of col[c]){const p=P[i];if(p.s||p.r>vis)continue;const a=j?(Math.sin(i*12.9+pass*7+j*3.1))*1.3:0,b=j?(Math.sin(i*7.7+pass*5+j*4.7))*1.3:0;g.moveTo(X[i-1]+a,Y[i-1]+b);g.lineTo(X[i]+b,Y[i]+a)}g.strokeStyle=c;g.stroke()}}
+function frame(ms){
+  const now=ms/1000,t=t0===null?-1:now-t0,q=t<0?now*.6:Math.min(t,50)+Math.max(0,Math.min(t-51,60))*.35;
+  const m=ss(53,58,t),k=1-m,th=(1.5+.62*Math.sin(q*.23))*k,ph=(.62+.42*Math.sin(q*.17+1))*k;
+  const sc=Math.min(W/2.12,H*.62)*(1+k*(.05+.25*ss(20,50,t))),cx=W/2,cy=H*.425,ct=Math.cos(th),st=Math.sin(th),cp=Math.cos(ph),sp=Math.sin(ph);
+  for(let i=0;i<n;i++){const p=P[i],x=(p.x+p.u*k)*ct+p.z*st,z=-p.x*st+p.z*ct,y=(p.y+p.v*k)*cp+z*sp,w=z*cp-p.y*sp,f=1/(1-w*.3*k);X[i]=cx+x*f*sc;Y[i]=cy+y*f*sc}
+  const vis=t<0?.02:Math.min(1,.006*Math.exp(5.2*t/46)),wipe=ss(59.6,62.2,t),diag=Math.hypot(W,H);
+  g.lineCap='round';
+  if(wipe<1){
+    g.fillStyle='#0d1518';g.fillRect(0,0,W,H);
+    g.beginPath();for(let i=0;i<n;i++){const p=P[i];if(!p.s&&p.r<vis){g.moveTo(X[i-1],Y[i-1]);g.lineTo(X[i],Y[i])}}
+    g.lineWidth=.8+m*2.2;g.strokeStyle=`rgba(170,212,220,${(vis<.2?.6:.6-.42*ss(.2,1,vis))*(1-m)+m*.9})`;g.stroke();
+    if(m<1){g.beginPath();const h=Math.floor(q*7);for(let i=1;i<n;i++){const p=P[i];if(!p.s&&p.r<vis&&(i*31+h*17)%83==0){g.moveTo(X[i-1],Y[i-1]);g.lineTo(X[i],Y[i])}}g.lineWidth=1.6;g.strokeStyle=`rgba(255,255,255,${.9*k})`;g.stroke();
+      g.fillStyle=`rgba(214,240,244,${.8*k})`;for(let i=0;i<n;i++)if(P[i].r<vis)g.fillRect(X[i]-1,Y[i]-1,2,2)}
+  }
+  if(wipe>0){
+    g.save();g.beginPath();g.arc(cx+.12*sc,cy+.12*sc,wipe*diag,0,7);g.clip();g.fillStyle='#fbf6ea';g.fillRect(0,0,W,H);
+    const b=1+Math.floor(now*3.5)%4;g.lineWidth=sc*.0125;g.globalAlpha=.75;strokes(1,b,0);g.lineWidth=sc*.007;strokes(1,b,1);g.globalAlpha=1;g.fillStyle=grain;g.fillRect(0,0,W,H);g.restore();
+  }
+  let i=-1;if(t>=0)L.forEach((c,j)=>{if(t>=c[0])i=j});li=i;
+  if(i>=0)$('l').textContent=L[i][1].slice(0,Math.floor((t-L[i][0])*34));
+  $('h').style.opacity=t>0&&t<59?.8:0;
+  if(t>0&&t<59){const d=age(t);$('h').innerHTML='UNITÉ 1<br>JOUR '+Math.floor(d).toLocaleString('fr-FR')+'<br>'+Math.floor(d*864e8).toLocaleString('fr-FR')+' CONNEXIONS'}
+  let e=-1;E.forEach((c,j)=>{if(t>=c[0])e=j});
+  if(e!==ei){ei=e;const N=$('n');N.style.opacity=0;if(e>=0)setTimeout(()=>{if(ei===e){N.children[0].textContent=E[e][1];N.children[1].textContent=E[e][2];N.style.opacity=1}},e?600:0)}
+  if(t>95)$('r').hidden=false;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

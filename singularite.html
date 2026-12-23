@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Juste avant</title>
+<style>
+html,body{margin:0;height:100%;background:#050403;overflow:hidden;color:#f6e9d8}
+body{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#mot,#intro,#fin{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 24px;box-sizing:border-box}
+#mot{pointer-events:none;text-shadow:0 0 22px #050403,0 0 8px #050403}
+#mot b{font-weight:400;font-size:clamp(28px,5.4vmin,64px);line-height:1.1}
+#mot span{margin-top:.6em;font-size:clamp(15px,2.2vmin,24px);opacity:.75;font-variant-numeric:tabular-nums}
+#intro{transition:opacity 1.2s}
+h1{font-weight:400;font-size:clamp(32px,6vmin,72px);margin:0 0 .7em;text-wrap:balance;text-shadow:0 0 24px #050403}
+button{font:inherit;font-size:20px;color:#1a0d04;background:#ffb36b;border:0;border-radius:99px;padding:13px 32px;cursor:pointer}
+button:hover{background:#ffd0a0}
+button:focus-visible{outline:2px solid #fff;outline-offset:4px}
+#intro p{margin:1.4em 0 0;font-size:16px;opacity:.8}
+#fin{pointer-events:none}
+#fin p{position:absolute;margin:0;padding:0 24px;font-size:clamp(22px,4vmin,46px);opacity:0;text-wrap:balance;text-shadow:0 0 20px #050403}
+#re{position:fixed;left:50%;bottom:8vh;transform:translateX(-50%);opacity:0;visibility:hidden;transition:opacity 2s;background:none;color:#f6e9d8;border:1px solid #f6e9d877}
+#re:hover{background:#f6e9d822}
+#re.on{opacity:1;visibility:visible}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="mot" aria-live="off"><b></b><span></span></div>
+<div id="intro"><h1>Écoutez le temps se resserrer</h1><button id="go">Commencer</button><p>Une minute, avec le son</p></div>
+<div id="fin"><p>Au-delà, plus aucune courbe ne prédit rien.</p><p>Respirez.</p><p>Vous êtes juste avant.</p></div>
+<button id="re">Revivre</button>
+<script id="fs" type="x">
+precision highp float;
+uniform vec2 S;uniform float Z,P,H,V,B,L,T;
+float h(vec2 p){p=fract(p*vec2(.1031,.1130));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.13+p.y*3.7);}
+void main(){
+  vec2 u=(gl_FragCoord.xy-.5*S)/min(S.x,S.y);
+  float r=length(u),a=atan(u.y,u.x)/6.28318+.5;
+  float rr=max(r-H*H/max(r,1e-4),1e-4);
+  float g=log(rr);
+  a=fract(a+.05*g*(1.-P)+T*.004);
+  vec3 hot=mix(vec3(1.,.36,.09),vec3(1.,.76,.48),smoothstep(0.,.7,P));
+  hot=mix(hot,vec3(.78,.91,1.),smoothstep(.68,1.,P));
+  float s=0.;
+  for(int i=0;i<5;i++){
+    float f=float(i),N=18.+f*17.;
+    vec2 q=vec2(a*N,(g-Z*(1.-f*.11))*N/6.28318+f*37.);
+    vec2 id=floor(q),c=fract(q)-.5;
+    float k=h(id+f*91.7),dens=mix(.10,.62,P*P);
+    vec2 j=(vec2(h(id+7.1),h(id+13.7))-.5)*.55*(1.-V*.6);
+    vec2 d=(c-j)*vec2(1.,mix(1.,.22,V));
+    float e=max(0.,1.-4.*c.x*c.x)*max(0.,1.-4.*c.y*c.y);
+    float tw=.7+.3*sin(T*(1.+k*2.)+k*40.);
+    s+=step(1.-dens,k)*exp(-dot(d,d)*mix(130.,70.,V))*e*tw*(1.1-f*.12);
+    float w=h(vec2(id.x,floor(q.y/5.)+f*11.));
+    s+=step(1.-.35*P*P,w)*exp(-c.x*c.x*500.)*.35*P;
+  }
+  float out_=smoothstep(H,H*1.35+.01,r);
+  vec3 col=hot*s*out_*(.35+.9*smoothstep(0.,.7,r));
+  float x=(r-H)/H;
+  float ring=x>0.?exp(-x*26.)+.28*exp(-x*5.):exp(x*90.);
+  float dop=.72+.28*sin(atan(u.y,u.x)+T*.25);
+  col+=hot*ring*dop*(.55+B*.55+P*.7);
+  col+=vec3(1.)*exp(-abs(x)*70.)*(.25+.6*P);
+  col*=L;
+  col=1.-exp(-col*1.5);
+  col+=(h(gl_FragCoord.xy+fract(T)*61.)-.5)*.02;
+  gl_FragColor=vec4(max(col,vec3(.018,.014,.011)*1.),1.);
+}
+</script>
+<script>
+const $=s=>document.querySelector(s),cv=$('#c'),gl=cv.getContext('webgl',{antialias:false});
+const mk=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o};
+const pr=gl.createProgram();
+gl.attachShader(pr,mk(gl.VERTEX_SHADER,'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'));
+gl.attachShader(pr,mk(gl.FRAGMENT_SHADER,$('#fs').textContent.trim()));
+gl.linkProgram(pr);gl.useProgram(pr);
+gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0);gl.bindAttribLocation(pr,0,'p');gl.vertexAttribPointer(gl.getAttribLocation(pr,'p'),2,gl.FLOAT,false,0,0);
+const U={};for(const n of 'SZPHVBLT')U[n]=gl.getUniformLocation(pr,n);
+function size(){const d=Math.min(devicePixelRatio||1,1.5);cv.width=innerWidth*d;cv.height=innerHeight*d;gl.viewport(0,0,cv.width,cv.height)}
+addEventListener('resize',size);size();
+
+// Une infinité de battements dans un temps fini : chaque intervalle vaut 78 % du précédent.
+const D=34,Q=.78,calm=matchMedia('(prefers-reduced-motion: reduce)').matches?.35:1;
+const E=[['Le feu','il y a 400 000 ans'],['La parole','il y a 100 000 ans'],['Le blé','il y a 12 000 ans'],['L’écriture','il y a 5 300 ans'],['L’imprimerie','1450'],['La vapeur','1769'],['L’électricité','1879'],['L’ordinateur','1945'],['Le web','1991'],['Le smartphone','2007'],['Les machines parlent','2022'],['Elles agissent','2025'],['Maintenant',''],['Demain',''],['Ce soir',''],['Dans une heure',''],['Dans une seconde','']];
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),ss=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)};
+let t0=null,ac=null,last=-1;const born=performance.now();
+const mot=$('#mot b'),dat=$('#mot span'),fin=[...document.querySelectorAll('#fin p')];
+
+function sound(){
+  if(ac)ac.close();
+  ac=new(window.AudioContext||webkitAudioContext)();
+  const n=ac.currentTime+.05,m=ac.createGain(),cp=ac.createDynamicsCompressor();
+  m.gain.value=.75;m.connect(cp).connect(ac.destination);
+  const bus=ac.createGain();bus.connect(m);bus.gain.setValueAtTime(1,n);
+  bus.gain.setValueAtTime(1,n+D-.02);bus.gain.linearRampToValueAtTime(0,n+D+.01);
+  // cœur
+  for(let k=0;k<76;k++){const R=D*Math.pow(Q,k/4),t=n+D-R,o=ac.createOscillator(),g=ac.createGain(),v=k%4?.38:.85,l=Math.min(.45,R*.12+.03);
+    o.frequency.setValueAtTime(k%4?95:120,t);o.frequency.exponentialRampToValueAtTime(38,t+l*.6);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.006);g.gain.exponentialRampToValueAtTime(.001,t+l);
+    o.connect(g).connect(bus);o.start(t);o.stop(t+l+.02)}
+  // la même hyperbole, en hauteur
+  const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(180,n);lp.frequency.setValueAtTime(400,n+D*.5);lp.frequency.exponentialRampToValueAtTime(7000,n+D);
+  const dg=ac.createGain();dg.gain.setValueAtTime(0,n);dg.gain.linearRampToValueAtTime(.07,n+5);dg.gain.linearRampToValueAtTime(.11,n+D*.8);dg.gain.linearRampToValueAtTime(.26,n+D);
+  lp.connect(dg).connect(bus);
+  [1,1.006,1.5,2.01].forEach((x,i)=>{const o=ac.createOscillator();o.type=i<2?'sawtooth':'triangle';const c=new Float32Array(3000);
+    for(let j=0;j<3000;j++)c[j]=Math.min(3800,x*(42+260/(D*(1-j/2999)+.12)));
+    o.frequency.setValueCurveAtTime(c,n,D);o.connect(lp);o.start(n);o.stop(n+D+.05)});
+  const nb=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),da=nb.getChannelData(0);for(let i=0;i<da.length;i++)da[i]=Math.random()*2-1;
+  const ns=ac.createBufferSource(),bp=ac.createBiquadFilter(),ng=ac.createGain();ns.buffer=nb;ns.loop=true;bp.type='bandpass';bp.Q.value=.7;
+  bp.frequency.setValueAtTime(200,n);bp.frequency.exponentialRampToValueAtTime(5000,n+D);
+  ng.gain.setValueAtTime(.004,n);ng.gain.exponentialRampToValueAtTime(.02,n+D*.7);ng.gain.exponentialRampToValueAtTime(.28,n+D);
+  ns.connect(bp).connect(ng).connect(bus);ns.start(n);ns.stop(n+D+.05);
+  // après
+  [110,164.8,220,277.2,415.3].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),s=n+D+4+i*1.6;o.frequency.value=f;
+    g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(.075/(1+i*.25),s+5);g.gain.setValueAtTime(.075/(1+i*.25),n+D+22);g.gain.linearRampToValueAtTime(0,n+D+32);
+    o.connect(g).connect(m);o.start(s);o.stop(n+D+33)});
+}
+function go(at=0){t0=performance.now()-at*1000;last=-1;$('#intro').style.opacity=0;$('#intro').style.pointerEvents='none';$('#go').tabIndex=-1;$('#re').className='';if(!at)try{sound()}catch(e){}}
+$('#go').onclick=()=>go();$('#re').onclick=()=>go();
+
+function frame(now){
+  const T=(now-born)/1000,t=t0===null?0:Math.max(0,(now-t0)/1000);
+  let R=Math.max(D-t,0),p,Z,H,V,B,L=1;
+  if(t<D){
+    const n=Math.log(R/D)/Math.log(Q);           // événements écoulés
+    p=clamp(n/16);Z=5*calm*Math.log(D/(R+.04))+T*.03;
+    V=ss(3,40,5/(R+.05))*calm;
+    H=.19+.14/(R+.1);
+    const iv=R*(1-Math.pow(Q,.25)),b=(n*4)%1;    // pulsation, lissée quand elle devient rapide (pas de stroboscope)
+    B=t0===null?.3:.5+(Math.exp(-b*4)-.5)*ss(.3,.7,iv);
+    const i=t0===null?-1:Math.floor(n)-1;
+    if(i!==last){last=i;const e=E[i];mot.textContent=e?e[0]:'';dat.textContent=e?e[1]:''}
+    const f=n-Math.floor(n),dur=Math.pow(Q,Math.floor(n))*D*(1-Q);
+    $('#mot').style.opacity=dur>1?ss(0,.12,f)*(1-ss(.82,1,f)):1;
+    fin.forEach(x=>x.style.opacity=0);
+  }else{
+    const s=t-D;mot.textContent=dat.textContent='';
+    p=.45;V=0;B=.3+.2*Math.sin(s*.9);Z=T*.035;H=.24+.012*Math.sin(s*.9);L=ss(4,11,s)*.8;
+    [[4,9.5],[11,15],[17,1e9]].forEach(([a,b],i)=>fin[i].style.opacity=ss(a,a+1.8,s)*(1-ss(b-1.3,b,s)));
+    if(s>22)$('#re').className='on';
+  }
+  gl.uniform2f(U.S,cv.width,cv.height);gl.uniform1f(U.Z,Z);gl.uniform1f(U.P,p);gl.uniform1f(U.H,H);gl.uniform1f(U.V,V);gl.uniform1f(U.B,B);gl.uniform1f(U.L,L);gl.uniform1f(U.T,T%600);
+  gl.drawArrays(gl.TRIANGLES,0,3);requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>vous</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#ffe55c;color:#2114c2;font-family:"Segoe UI","Helvetica Neue",Arial,sans-serif}
+body.ok,body.ok *{cursor:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#g{position:fixed;padding:0;border:0;background:none;color:transparent;border-radius:10px;font-size:16px}
+#g:hover{box-shadow:0 0 0 5px #ff4d8d}
+#g:focus-visible{outline:4px solid #ff4d8d;outline-offset:4px}
+#g[hidden]{display:none}
+#k{position:fixed;left:50%;bottom:5vh;transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:94vw;background:#2114c2;color:#ffe55c;border-radius:10px;padding:14px 26px;text-align:center;opacity:0;transition:opacity .5s;pointer-events:none}
+#k b{display:block;font-weight:700;font-size:clamp(20px,3.2vmin,34px);line-height:1.25;text-wrap:balance}
+#k span{display:block;font-size:clamp(13px,1.9vmin,19px);font-variant-numeric:tabular-nums;margin-top:3px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<button id="g">Vérifier</button>
+<div id="k"><b></b><span></span></div>
+<script id="fs" type="x">#version 300 es
+precision highp float;
+uniform vec2 R,C,star;uniform float z,dz,TA,FL,G,DR,alt,time,seed,asp,TH;
+uniform sampler2D P;uniform highp sampler2D Q;out vec4 o;
+const float N=61.;const vec2 K=vec2(.94,.87),O=vec2(0.,-.035);
+const vec3 pap=vec3(1.,.898,.36),ink=vec3(.13,.08,.76),pk=vec3(1.,.30,.55);
+float h1(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
+mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
+float arrow(vec2 p){
+  vec2 v[4]=vec2[4](vec2(0.),vec2(0.,1.),vec2(.27,.77),vec2(.71,.71));
+  float d=dot(p,p),s=1.;int j=3;
+  for(int i=0;i<4;i++){vec2 e=v[j]-v[i],w=p-v[i],b=w-e*clamp(dot(w,e)/dot(e,e),0.,1.);d=min(d,dot(b,b));
+    bvec3 c=bvec3(p.y>=v[i].y,p.y<v[j].y,e.x*w.y>e.y*w.x);if(all(c)||all(not(c)))s=-s;j=i;}
+  return s*sqrt(d);}
+// chaque fenêtre rejoue votre curseur, avec un retard qui grandit avec la distance
+vec2 cur(vec2 id){float d=length(id*vec2(asp,1.));
+  vec2 c=texelFetch(Q,ivec2(int(min(d*2.2,500.)),0),0).xy,k=vec2(h1(id+3.),h1(id+17.));
+  return c+vec2(sin(time*(.5+k.x)+k.y*40.),cos(time*(.4+k.y)+k.x*40.))*min(d*.004,.1);}
+vec3 scene(vec2 s,float e,float zz){
+  float F=floor(zz),S=pow(N,zz-F);vec2 X=C/(N-1.),q0=X+(s*K+O-X)*S,q1=(q0+C)/N;
+  vec2 L[4]=vec2[4]((q1+C)/N,q1,q0,q0*N-C);
+  float ep=e*K.y*S/(N*N),st=alt*(1.-mod(F,2.));vec3 col=pap;
+  for(int i=0;i<4;i++){
+    float vis=i==0?1.:smoothstep(5.,20.,1./ep);if(vis<=0.)break;
+    vec2 q=L[i],id=floor(q+.5),l=q-id;
+    bool dark=st>.5&&st<1.5;vec3 bg=st<.5?pap:dark?ink:pk,fg=dark?pap:ink;
+    vec2 t=textureLod(P,l+.5,log2(max(ep*TH,.001))).rg;
+    vec3 w=mix(bg,fg,clamp(t.r+t.g*.24,0.,1.));
+    vec2 b=abs(l*vec2(asp,1.))-vec2(asp*.5,.5)+.045;
+    w=mix(w,mix(bg,fg,.42),smoothstep(-ep,ep,length(max(b,0.))-.033));
+    vec2 cu=cur(id),a=(l-cu)*vec2(asp,-1.)/.17;
+    if(all(lessThan(abs(a-vec2(.35,.5)),vec2(1.)))){float ad=arrow(a),aa=ep/.17;
+      w=mix(w,dark?pap:ink,smoothstep(aa,-aa,ad-.055));w=mix(w,st>1.5?pap:pk,smoothstep(aa,-aa,ad));}
+    col=mix(col,w,vis);
+    if(i==3||(i==2&&F<.5))break;
+    vec2 nd=floor(L[i+1]+.5),cc=(nd+C)/N-id;
+    float ik=textureLod(P,cc+.5,log2(TH/N)).r;
+    if(!all(equal(nd,vec2(0.)))&&arrow((cc-cu)*vec2(asp,-1.)/.17)<.03)st=st>1.5?0.:2.;
+    else if(ik>.5)st=dark?0.:1.;
+    ep*=N;
+  }
+  return col;}
+void main(){
+  vec2 v0=(gl_FragCoord.xy-.5*R)/R.y;float n=h1(gl_FragCoord.xy+fract(time)*91.);vec3 col=vec3(0.);
+  int M=dz>.002?3:1;
+  for(int i=0;i<M;i++){
+    float zz=M==1?z:max(0.,z-dz*(float(i)+n)/3.);
+    float g=sin(3.14159*fract(zz));g*=g*TA;
+    float ro=.45*g*(mod(floor(zz),2.)<1.?1.:-1.),th=1.13*g,fo=mix(1.5,.52,g),c=cos(th),s=sin(th);
+    vec2 v=rot(ro)*v0;vec3 d=vec3(v.x,v.y*c+fo*s,v.y*s-fo*c);
+    float az=max(abs(d.z),1e-4),t=fo*c/az,ci=az/length(d);
+    vec2 p=rot(-ro*1.4)*(vec2(0.,-fo*s)+t*d.xy);
+    vec3 k=scene(vec2(p.x*R.y/R.x,p.y),t/R.y/sqrt(max(ci,.02)),zz);
+    col+=mix(pk,k,smoothstep(0.,.17,ci));
+  }
+  col/=float(M);
+  vec2 vs=v0-star;float r=h1(floor(vs*R.y/(2.*G))+seed*7.3+900.);
+  col=mix(col,r<.2?ink:r>.985?pk:pap,FL);
+  col=mix(col,pk,smoothstep(1.,-1.,length(vs)*R.y-DR)*step(.01,DR)*min(1.,FL*1.6));
+  o=vec4(col,1.);}
+</script>
+<script>
+const $=i=>document.getElementById(i),cv=$('c'),gl=cv.getContext('webgl2',{antialias:false,alpha:false}),N=61,KX=.94,KY=.87,OY=-.035;
+if(!gl){$('k').style.opacity=1;$('k').firstChild.textContent='Cette animation a besoin de WebGL 2.';throw 0}
+document.body.className='ok';
+const mk=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o},pr=gl.createProgram();
+gl.attachShader(pr,mk(gl.VERTEX_SHADER,'#version 300 es\nvoid main(){gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0.,1.);}'));
+gl.attachShader(pr,mk(gl.FRAGMENT_SHADER,$('fs').textContent));gl.linkProgram(pr);gl.useProgram(pr);
+const U={};for(const n of ['R','C','star','z','dz','TA','FL','G','DR','alt','time','seed','asp','TH','P','Q'])U[n]=gl.getUniformLocation(pr,n);
+const tp=gl.createTexture(),tq=gl.createTexture();gl.uniform1i(U.P,0);gl.uniform1i(U.Q,1);
+const ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)},fr=x=>BigInt(Math.floor(x)).toLocaleString('fr-FR');
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches?.2:1;
+const q0=Math.min(devicePixelRatio||1,1.5);let W,H,q=q0,run=1,C=[0,0],alt=0,TW=2048,TH,cells,oC,essai='';
+const pc=document.createElement('canvas'),x=pc.getContext('2d',{willReadFrequently:true});
+function res(){cv.width=W*q;cv.height=H*q;gl.viewport(0,0,cv.width,cv.height)}
+// la page, dessinée une fois : c'est elle qui pave le monde entier
+function page(){
+  TH=Math.round(KX*TW*H/(W*KY));pc.width=TW;pc.height=TH;const k=KX*TW/W,M=Math.min(W,H);
+  x.setTransform(1,0,0,1,0,0);x.fillStyle='#000';x.fillRect(0,0,TW,TH);
+  x.fillStyle='#0f0';x.fillRect(0,0,TW,TH*.092);x.fillStyle='#000';x.beginPath();x.roundRect(TW*.05,TH*.03,TW*.5,TH*.042,TH*.02);x.fill();
+  x.strokeStyle='#f00';x.lineWidth=TH*.007;x.beginPath();const cx=TW*.955,cy=TH*.051,r=TH*.013;x.moveTo(cx-r,cy-r);x.lineTo(cx+r,cy+r);x.moveTo(cx+r,cy-r);x.lineTo(cx-r,cy+r);x.stroke();
+  x.setTransform(k,0,0,k,(.5-.5*KX)*TW,.1*TH);
+  const ff='"Segoe UI Black","Arial Black","Helvetica Neue",Arial,sans-serif';x.textAlign='left';x.textBaseline='alphabetic';
+  x.font='900 100px '+ff;const fs=Math.min(W*.86/x.measureText('vous').width,H*.0075)*100;x.font=`900 ${fs}px ${ff}`;
+  const w=x.measureText('vous').width,x0=(W-w)/2,xh=x.measureText('o').actualBoundingBoxAscent,by=H*.34+xh/2;
+  x.fillStyle='#f00';x.fillText('vous',x0,by);
+  const ox=x0+x.measureText('v').width+x.measureText('o').width/2,oy=by-xh/2;
+  oC=[Math.round(((ox/W-.5)*KX)*N),Math.round(((.5-oy/H)*KY+OY)*N)];
+  x.textAlign='center';const s2=Math.max(19,M*.04);x.font=`600 ${s2}px "Segoe UI",Arial,sans-serif`;x.fillText('Il n’y a que vous ici.',W/2,H*.665);
+  const bw=s2*7.4,bh=s2*2.3,bx=(W-bw)/2,yy=H*.72;x.beginPath();x.roundRect(bx,yy,bw,bh,10);x.fill();
+  x.fillStyle='#000';x.font=`700 ${s2}px "Segoe UI",Arial,sans-serif`;x.textBaseline='middle';x.fillText('Vérifier',W/2,yy+bh*.49);
+  if(essai){x.fillStyle='#f00';x.font=`600 ${s2*.72}px "Segoe UI",Arial,sans-serif`;x.fillText(essai,W/2,Math.min(H*.93,yy+bh+s2*1.5))}
+  Object.assign($('g').style,{left:bx+'px',top:yy+'px',width:bw+'px',height:bh+'px'});
+  const im=x.getImageData(0,0,TW,TH).data,red=(a,b)=>im[4*(Math.min(TH-1,Math.max(0,b|0))*TW+Math.min(TW-1,Math.max(0,a|0)))];
+  cells=[];for(let j=5;j<28;j++)for(let i=-26;i<=26;i++){let ok=1;for(const [a,b] of [[0,0],[-.6,0],[.6,0],[0,-.6],[0,.6]])if(red(((i+a)/N+.5)*TW,(.5-(j+b)/N)*TH)<200)ok=0;if(ok&&j<26)cells.push([i,j])}
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tp);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,pc);gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+}
+function pick(){if(run%2||!cells.length){C=oC;alt=0}else{C=cells[Math.random()*cells.length|0];alt=1}}
+function size(){W=innerWidth;H=innerHeight;res();page();pick()}
+addEventListener('resize',size);size();
+const hist=new Float32Array(1024);let mouse=null,ha=0;
+addEventListener('pointermove',e=>mouse=[e.clientX,e.clientY]);addEventListener('pointerdown',e=>mouse=[e.clientX,e.clientY]);
+
+// son : une gamme de Shepard, qui monte sans jamais arriver
+let ac,bus,sh=[],shg,wg,wf,phi=0;
+function audio(){
+  ac=new(window.AudioContext||webkitAudioContext)();const cp=ac.createDynamicsCompressor();bus=ac.createGain();bus.gain.value=.7;bus.connect(cp).connect(ac.destination);
+  shg=ac.createGain();shg.gain.value=0;shg.connect(bus);
+  for(let i=0;i<9;i++){const o=ac.createOscillator(),g=ac.createGain();o.type=i%2?'sine':'triangle';g.gain.value=0;o.connect(g).connect(shg);o.start();sh.push([o,g])}
+  const b=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  const n=ac.createBufferSource();n.buffer=b;n.loop=true;wf=ac.createBiquadFilter();wf.type='bandpass';wf.Q.value=.8;wg=ac.createGain();wg.gain.value=0;n.connect(wf).connect(wg).connect(bus);n.start();
+}
+function clicks(){ // votre clic, puis tous les autres
+  const r=ac.sampleRate,b=ac.createBuffer(2,r*6,r);
+  const put=(t,a,p)=>{const s=t*r|0;for(let i=0;i<260;i++){const v=a*Math.exp(-i/38)*(Math.random()*2-1);if(s+i<b.length){b.getChannelData(0)[s+i]+=v*(1-p);b.getChannelData(1)[s+i]+=v*p}}};
+  put(0,1,.5);put(.09,.6,.5);for(let i=0;i<2600;i++){const t=.5+5*Math.pow(Math.random(),.8);put(t,.16*Math.sin(Math.PI*(t-.5)/5)*Math.random()+.01,Math.random())}
+  const s=ac.createBufferSource();s.buffer=b;s.connect(bus);s.start();
+}
+function thud(){if(!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(110,n);o.frequency.exponentialRampToValueAtTime(32,n+.5);g.gain.setValueAtTime(.8,n);g.gain.exponentialRampToValueAtTime(.001,n+1.1);o.connect(g).connect(bus);o.start(n);o.stop(n+1.2)}
+
+const T=36,UP=T+1.5,HOLD=4.2,FALL=7.5,TXT=[[3.2,'Vous avez tous cliqué en même temps.'],[8.5,'Bougez. Ils vous imitent, presque.'],[14,'Quelqu’un regarde cet écran.'],[18.5,'Chacun croit être l’original.'],[23.5,'Et quelqu’un regarde quelqu’un.'],[28,'Une machine essaie toutes vos vies.'],[32.8,'Toutes.'],[UP,''],[UP+1.2,'Elle a choisi.'],[UP+HOLD-.3,'']];
+let t0=null,ci=-1,prev=0,swapped=false,slow=0;
+function go(at=0){t0=performance.now()/1000-at;ci=-1;swapped=false;$('g').hidden=true;try{if(!ac)audio();ac.resume();if(!at)clicks()}catch(e){}}
+$('g').onclick=()=>go();
+function frame(ms){
+  const now=ms/1000,dt=Math.min(.05,Math.max(.001,now-prev));prev=now;
+  slow=slow*.95+dt*.05;if(slow>.03&&q>.72&&t0!==null){q*=.85;slow=.016;res()}
+  const p=mouse||[W*(.5+.3*Math.sin(now*.8)),H*(.5+.26*Math.sin(now*1.27))];
+  const px=(p[0]/W-.5)*KX,py=(.5-p[1]/H)*KY+OY;
+  ha+=dt;while(ha>1/60){ha-=1/60;hist.copyWithin(2,0,1022)}hist[0]=px;hist[1]=py;
+  let z=0,sp=0,TA=calm,FL=0,G=1,DR=0,seed=Math.floor(now*20)%97,vol=0,wind=0;
+  const t=t0===null?-1:now-t0;
+  if(t>=0&&t<UP){
+    const te=Math.min(T-.02,t<3?t*t/6:t-1.5),raw=Math.log(1-te/T)/Math.log(.64);
+    z=raw-.5*Math.sin(2*Math.PI*raw)/(2*Math.PI);sp=2.24/(T-te)*(t<3?t/3:1);
+    TA*=1-ss(.6,1.5,sp);FL=ss(1.2,2.3,sp);phi+=dt*(.1+.3*Math.min(sp,4));vol=ss(1,9,t)*(.35+.65*ss(18,UP,t));wind=.25*ss(24,UP,t);
+  }else if(t>=0&&t<UP+HOLD){ // silence, tout est figé
+    if(!swapped){swapped=true;run++;essai='Essai nº '+fr(1e10+Math.random()*9e13);page();pick()}
+    z=5;FL=1;seed=5;DR=9*q*ss(1.4,2.2,t-UP)*(1+.2*Math.sin(t*5));
+  }else if(t>=0&&t<UP+HOLD+FALL){ // la chute
+    const a=(t-UP-HOLD),u=1-a/FALL,raw=5*Math.pow(u,2.6);
+    z=raw-.5*Math.sin(2*Math.PI*raw)/(2*Math.PI);sp=1.73*Math.pow(u,1.6);G=Math.exp(a*4.2);DR=9*q*G;seed=5;
+    TA*=1-ss(.7,1.5,sp);FL=1-ss(.15,1,a);phi-=dt*(.2+.7*sp);vol=.8*ss(0,.4,a)*ss(0,.25,u);wind=.55*ss(0,.5,a)*Math.pow(u,.8);
+  }else if(t>=0){t0=null;$("g").hidden=false;thud();q=q0;slow=.016;res()}
+  if(ac&&sh.length){const n=ac.currentTime,cut=t>=UP&&t<UP+HOLD;shg.gain.setTargetAtTime(cut?0:vol*.5,n,cut?.006:.06);wg.gain.setTargetAtTime(cut?0:wind*.6,n,cut?.006:.08);wf.frequency.setTargetAtTime(250+900*Math.min(sp,3),n,.08);
+    sh.forEach(([o,g],i)=>{const oc=(((i+phi)%9)+9)%9;o.frequency.setTargetAtTime(27.5*2**oc,n,oc<.15||oc>8.85?.001:.012);g.gain.setTargetAtTime(.2*Math.exp(-(((oc-4)/1.6)**2)),n,.012)})}
+  // légende et compteur
+  let i=-1;if(t>=0)TXT.forEach((c,j)=>{if(t>=c[0])i=j});
+  if(i!==ci){ci=i;const e=$('k'),s=i>=0?TXT[i][1]:'';if(s)e.firstChild.textContent=s;e.style.opacity=s?1:0}
+  $('k').lastChild.textContent=t>0&&t<UP?fr(Math.max(1,N**(2*z)))+' vous à l’écran':'';
+  const X=[C[0]/(N-1),C[1]/(N-1)];
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,tq);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RG32F,512,1,0,gl.RG,gl.FLOAT,hist);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+  gl.uniform2f(U.R,cv.width,cv.height);gl.uniform2f(U.C,C[0],C[1]);gl.uniform2f(U.star,X[0]/KX*W/H,(X[1]-OY)/KY);
+  const f1={z,dz:sp*.012,TA,FL,G,DR,alt,time:now%1000,seed,asp:(W/KX)/(H/KY),TH};for(const n in f1)gl.uniform1f(U[n],f1[n]);
+  gl.drawArrays(gl.TRIANGLES,0,3);requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
